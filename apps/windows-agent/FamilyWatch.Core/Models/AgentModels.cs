@@ -8,6 +8,7 @@ public sealed class AgentConfig
     public int IdleThresholdSeconds { get; set; } = 300; // 5 minutes
     public int PollIntervalSeconds { get; set; } = 5;
     public bool TrackBrowserPageTitles { get; set; } = true;
+    public bool ShareLocation { get; set; } = false;
 }
 
 public sealed class DeviceCredentials
@@ -45,10 +46,22 @@ public sealed class IdleSessionRecord
     public int DurationSeconds { get; set; }
 }
 
+public sealed class LocationPingRecord
+{
+    public string EventId { get; set; } = string.Empty;
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public double? AccuracyMeters { get; set; }
+    public int? BatteryPercent { get; set; }
+    public string Provider { get; set; } = "windows";
+    public DateTimeOffset RecordedAt { get; set; }
+}
+
 public sealed class LocalQueueState
 {
     public List<UsageSessionRecord> PendingUsage { get; set; } = new();
     public List<IdleSessionRecord> PendingIdle { get; set; } = new();
+    public List<LocationPingRecord> PendingLocations { get; set; } = new();
     public UsageSessionRecord? InFlightSession { get; set; }
 }
 

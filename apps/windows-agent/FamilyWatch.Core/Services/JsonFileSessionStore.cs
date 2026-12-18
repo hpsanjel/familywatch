@@ -175,6 +175,46 @@ public sealed class JsonFileSessionStore : ISessionStore
         }
     }
 
+    public async Task EnqueueLocationAsync(LocationPingRecord record, CancellationToken ct = default)
+    {
+        await _ioGate.WaitAsync(ct);
+        try
+        {
+            var state = await ReadJsonAsync<LocalQueueState>(_queuePath, ct) ?? new LocalQueueState();
+            if (!state.PendingLocations.Any(l => l.EventId == record.EventId))
+            {
+                state.PendingLocations.Add(record);
+                if (state.PendingLocations.Count > 100)
+                {
+                    state.PendingLocations = state.PendingLocations.TakeLast(100).ToList();
+                }
+                await WriteJsonAtomicAsync(_queuePath, state, ct);
+            }
+        }
+        finally
+        {
+            _ioGate.Release();
+        }
+    }
+
+    public async Task RemoveSyncedLocationsAsync(IEnumerable<string> eventIds, CancellationToken ct = default)
+    {
+        var idSet = eventIds.ToHashSet(StringComparer.Ordinal);
+        if (idSet.Count == 0) return;
+
+        await _ioGate.WaitAsync(ct);
+        try
+        {
+            var state = await ReadJsonAsync<LocalQueueState>(_queuePath, ct) ?? new LocalQueueState();
+            state.PendingLocations.RemoveAll(l => idSet.Contains(l.EventId));
+            await WriteJsonAtomicAsync(_queuePath, state, ct);
+        }
+        finally
+        {
+            _ioGate.Release();
+        }
+    }
+
     public async Task SaveInFlightSessionAsync(UsageSessionRecord? session, CancellationToken ct = default)
     {
         await _ioGate.WaitAsync(ct);

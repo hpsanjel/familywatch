@@ -55,8 +55,9 @@ public partial class App : System.Windows.Application
             apiClient,
             Environment.OSVersion.VersionString,
             "1.0.0");
+        var locationProvider = new WindowsLocationProvider();
 
-        _viewModel = new MainViewModel(store, apiClient, _tracker, coordinator);
+        _viewModel = new MainViewModel(store, apiClient, _tracker, coordinator, locationProvider);
         await _viewModel.InitializeAsync();
 
         _systemMonitor = new WindowsSystemMonitor(_tracker, async () =>

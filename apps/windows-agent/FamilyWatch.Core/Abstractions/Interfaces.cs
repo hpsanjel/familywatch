@@ -22,6 +22,17 @@ public interface IIdleTimeProvider
     TimeSpan GetIdleDuration();
 }
 
+public sealed record LocationCaptureResult(
+    bool AccessDenied,
+    LocationPingRecord? Ping,
+    string? Message = null
+);
+
+public interface ILocationProvider
+{
+    Task<LocationCaptureResult> GetCurrentLocationAsync(CancellationToken ct = default);
+}
+
 public interface ISessionStore
 {
     Task<AgentConfig> LoadConfigAsync(CancellationToken ct = default);
@@ -32,8 +43,10 @@ public interface ISessionStore
     Task<LocalQueueState> LoadQueueStateAsync(CancellationToken ct = default);
     Task EnqueueUsageAsync(UsageSessionRecord record, CancellationToken ct = default);
     Task EnqueueIdleAsync(IdleSessionRecord record, CancellationToken ct = default);
+    Task EnqueueLocationAsync(LocationPingRecord record, CancellationToken ct = default);
     Task RemoveSyncedUsageAsync(IEnumerable<string> eventIds, CancellationToken ct = default);
     Task RemoveSyncedIdleAsync(IEnumerable<string> eventIds, CancellationToken ct = default);
+    Task RemoveSyncedLocationsAsync(IEnumerable<string> eventIds, CancellationToken ct = default);
     Task SaveInFlightSessionAsync(UsageSessionRecord? session, CancellationToken ct = default);
 }
 
@@ -60,6 +73,12 @@ public interface IApiClient
         string baseUrl,
         string deviceToken,
         IdleSyncRequest request,
+        CancellationToken ct = default);
+
+    Task<SyncBatchResponse> SyncLocationAsync(
+        string baseUrl,
+        string deviceToken,
+        LocationSyncRequest request,
         CancellationToken ct = default);
 
     Task UnpairAsync(

@@ -93,6 +93,17 @@ internal sealed class FakeApiClient : IApiClient
         });
     }
 
+    public Task<SyncBatchResponse> SyncLocationAsync(
+        string baseUrl, string deviceToken, LocationSyncRequest request, CancellationToken ct = default)
+    {
+        return Task.FromResult(new SyncBatchResponse
+        {
+            Received = request.Pings.Count,
+            Inserted = request.Pings.Count,
+            DuplicatesSkipped = 0,
+        });
+    }
+
     public Task UnpairAsync(string baseUrl, string deviceToken, CancellationToken ct = default)
         => Task.CompletedTask;
 }

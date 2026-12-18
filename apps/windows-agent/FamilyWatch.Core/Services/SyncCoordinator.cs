@@ -120,13 +120,38 @@ public sealed class SyncCoordinator
                 idleSynced += chunk.Length;
             }
 
+            foreach (var chunk in queue.PendingLocations.Chunk(50))
+            {
+                var request = new LocationSyncRequest
+                {
+                    Pings = chunk.Select(p => new LocationSyncItem
+                    {
+                        EventId = p.EventId,
+                        Latitude = p.Latitude,
+                        Longitude = p.Longitude,
+                        AccuracyMeters = p.AccuracyMeters,
+                        BatteryPercent = p.BatteryPercent,
+                        Provider = p.Provider,
+                        RecordedAt = p.RecordedAt.UtcDateTime.ToString("O"),
+                    }).ToList(),
+                };
+
+                await _apiClient.SyncLocationAsync(
+                    config.ApiBaseUrl,
+                    credentials.DeviceToken,
+                    request,
+                    ct);
+
+                await _store.RemoveSyncedLocationsAsync(chunk.Select(c => c.EventId), ct);
+            }
+
             var updatedQueue = await _store.LoadQueueStateAsync(ct);
             return new SyncOutcome
             {
                 Success = true,
                 UsageSyncedCount = usageSynced,
                 IdleSyncedCount = idleSynced,
-                PendingCount = updatedQueue.PendingUsage.Count + updatedQueue.PendingIdle.Count,
+                PendingCount = updatedQueue.PendingUsage.Count + updatedQueue.PendingIdle.Count + updatedQueue.PendingLocations.Count,
                 RuleStatus = latestRuleStatus,
             };
         }

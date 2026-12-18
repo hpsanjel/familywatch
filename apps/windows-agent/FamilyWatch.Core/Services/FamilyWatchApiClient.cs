@@ -95,6 +95,20 @@ public sealed class FamilyWatchApiClient : IApiClient
             ct);
     }
 
+    public Task<SyncBatchResponse> SyncLocationAsync(
+        string baseUrl,
+        string deviceToken,
+        LocationSyncRequest request,
+        CancellationToken ct = default)
+    {
+        return SendAsync<SyncBatchResponse>(
+            HttpMethod.Post,
+            BuildUrl(baseUrl, "/api/agent/location/sync"),
+            deviceToken,
+            request,
+            ct);
+    }
+
     public async Task UnpairAsync(
         string baseUrl,
         string deviceToken,

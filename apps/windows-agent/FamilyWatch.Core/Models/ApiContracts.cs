@@ -146,3 +146,35 @@ public sealed class SyncBatchResponse
     [JsonPropertyName("ruleStatus")]
     public RuleStatusDto? RuleStatus { get; set; }
 }
+
+public sealed class LocationSyncRequest
+{
+    [JsonPropertyName("pings")]
+    public List<LocationSyncItem> Pings { get; set; } = new();
+}
+
+public sealed class LocationSyncItem
+{
+    [JsonPropertyName("eventId")]
+    public string EventId { get; set; } = string.Empty;
+
+    [JsonPropertyName("latitude")]
+    public double Latitude { get; set; }
+
+    [JsonPropertyName("longitude")]
+    public double Longitude { get; set; }
+
+    [JsonPropertyName("accuracyMeters")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? AccuracyMeters { get; set; }
+
+    [JsonPropertyName("batteryPercent")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? BatteryPercent { get; set; }
+
+    [JsonPropertyName("provider")]
+    public string Provider { get; set; } = "windows";
+
+    [JsonPropertyName("recordedAt")]
+    public string RecordedAt { get; set; } = string.Empty;
+}

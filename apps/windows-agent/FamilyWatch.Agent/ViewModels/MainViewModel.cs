@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows.Media;
 using FamilyWatch.Core.Abstractions;
 using FamilyWatch.Core.Models;
@@ -22,6 +23,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly IApiClient _apiClient;
     private readonly SessionTracker _tracker;
     private readonly SyncCoordinator _syncCoordinator;
+    private readonly ILocationProvider? _locationProvider;
 
     private AgentScreen _currentScreen = AgentScreen.Welcome;
     private DeviceCredentials? _credentials;
@@ -40,18 +42,22 @@ public sealed class MainViewModel : ObservableObject
     private string _lastSyncState = "Not synced yet";
     private int _syncIntervalSeconds = 60;
     private bool _trackBrowserPageTitles = true;
+    private bool _shareLocation;
+    private DateTimeOffset _lastLocationCapturedAt = DateTimeOffset.MinValue;
     private RuleStatusDto? _ruleStatus;
 
     public MainViewModel(
         ISessionStore store,
         IApiClient apiClient,
         SessionTracker tracker,
-        SyncCoordinator syncCoordinator)
+        SyncCoordinator syncCoordinator,
+        ILocationProvider? locationProvider = null)
     {
         _store = store;
         _apiClient = apiClient;
         _tracker = tracker;
         _syncCoordinator = syncCoordinator;
+        _locationProvider = locationProvider;
 
         NavigateCommand = new RelayCommand(p =>
         {
@@ -68,6 +74,14 @@ public sealed class MainViewModel : ObservableObject
         TogglePauseCommand = new RelayCommand(async _ => await TogglePauseAsync());
         SaveSyncIntervalCommand = new RelayCommand(async _ => await SaveSyncIntervalAsync());
         ToggleBrowserTitlesCommand = new RelayCommand(async _ => await SaveBrowserTitlesSettingAsync());
+        ToggleShareLocationCommand = new RelayCommand(async _ => await SaveShareLocationSettingAsync());
+        OpenWindowsLocationSettingsCommand = new RelayCommand(_ =>
+        {
+            Process.Start(new ProcessStartInfo("ms-settings:privacy-location")
+            {
+                UseShellExecute = true,
+            });
+        });
         UnpairDeviceCommand = new RelayCommand(async _ => await UnpairDeviceAsync());
     }
 
@@ -77,6 +91,8 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand TogglePauseCommand { get; }
     public RelayCommand SaveSyncIntervalCommand { get; }
     public RelayCommand ToggleBrowserTitlesCommand { get; }
+    public RelayCommand ToggleShareLocationCommand { get; }
+    public RelayCommand OpenWindowsLocationSettingsCommand { get; }
     public RelayCommand UnpairDeviceCommand { get; }
 
     public AgentScreen CurrentScreen
@@ -163,6 +179,12 @@ public sealed class MainViewModel : ObservableObject
         set => SetProperty(ref _trackBrowserPageTitles, value);
     }
 
+    public bool ShareLocation
+    {
+        get => _shareLocation;
+        set => SetProperty(ref _shareLocation, value);
+    }
+
     public string RuleSummaryDisplay
     {
         get
@@ -185,6 +207,7 @@ public sealed class MainViewModel : ObservableObject
         ServerUrlInput = _config.ApiBaseUrl;
         SyncIntervalSeconds = _config.SyncIntervalSeconds;
         TrackBrowserPageTitles = _config.TrackBrowserPageTitles;
+        ShareLocation = _config.ShareLocation;
 
         await _tracker.InitializeAsync();
         RefreshLiveState();
@@ -287,6 +310,22 @@ public sealed class MainViewModel : ObservableObject
         try
         {
             await _tracker.FlushAsync();
+
+            if (ShareLocation && !IsPaused && _locationProvider is not null &&
+                DateTimeOffset.UtcNow - _lastLocationCapturedAt >= TimeSpan.FromMinutes(3))
+            {
+                var locResult = await _locationProvider.GetCurrentLocationAsync();
+                if (locResult.Ping is not null)
+                {
+                    await _store.EnqueueLocationAsync(locResult.Ping);
+                    _lastLocationCapturedAt = DateTimeOffset.UtcNow;
+                }
+                else if (locResult.AccessDenied)
+                {
+                    ErrorMessage = locResult.Message ?? "Enable Location in Windows Settings.";
+                }
+            }
+
             var outcome = await _syncCoordinator.SyncPendingAsync(IsPaused);
             PendingQueueCount = outcome.PendingCount;
             _ruleStatus = outcome.RuleStatus;
@@ -352,6 +391,30 @@ public sealed class MainViewModel : ObservableObject
         StatusMessage = TrackBrowserPageTitles
             ? "Browser page title tracking enabled (consented)."
             : "Browser page title tracking disabled.";
+    }
+
+    public async Task SaveShareLocationSettingAsync()
+    {
+        _config.ShareLocation = ShareLocation;
+        await _store.SaveConfigAsync(_config);
+        if (ShareLocation && _locationProvider is not null)
+        {
+            var check = await _locationProvider.GetCurrentLocationAsync();
+            if (check.AccessDenied)
+            {
+                ErrorMessage = check.Message ?? "Enable Windows Location in Settings -> Privacy & security -> Location.";
+                return;
+            }
+            if (check.Ping is not null)
+            {
+                await _store.EnqueueLocationAsync(check.Ping);
+                _lastLocationCapturedAt = DateTimeOffset.UtcNow;
+                await SyncNowAsync();
+            }
+        }
+        StatusMessage = ShareLocation
+            ? "Consented Windows location sharing enabled."
+            : "Windows location sharing disabled.";
     }
 
     public async Task UnpairDeviceAsync()
