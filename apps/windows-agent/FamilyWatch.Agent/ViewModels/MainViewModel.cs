@@ -39,6 +39,7 @@ public sealed class MainViewModel : ObservableObject
     private DateTimeOffset? _lastSyncAt;
     private string _lastSyncState = "Not synced yet";
     private int _syncIntervalSeconds = 60;
+    private bool _trackBrowserPageTitles = true;
     private RuleStatusDto? _ruleStatus;
 
     public MainViewModel(
@@ -66,6 +67,7 @@ public sealed class MainViewModel : ObservableObject
         SyncNowCommand = new RelayCommand(async _ => await SyncNowAsync());
         TogglePauseCommand = new RelayCommand(async _ => await TogglePauseAsync());
         SaveSyncIntervalCommand = new RelayCommand(async _ => await SaveSyncIntervalAsync());
+        ToggleBrowserTitlesCommand = new RelayCommand(async _ => await SaveBrowserTitlesSettingAsync());
         UnpairDeviceCommand = new RelayCommand(async _ => await UnpairDeviceAsync());
     }
 
@@ -74,6 +76,7 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand SyncNowCommand { get; }
     public RelayCommand TogglePauseCommand { get; }
     public RelayCommand SaveSyncIntervalCommand { get; }
+    public RelayCommand ToggleBrowserTitlesCommand { get; }
     public RelayCommand UnpairDeviceCommand { get; }
 
     public AgentScreen CurrentScreen
@@ -154,6 +157,12 @@ public sealed class MainViewModel : ObservableObject
         set => SetProperty(ref _syncIntervalSeconds, Math.Clamp(value, 15, 600));
     }
 
+    public bool TrackBrowserPageTitles
+    {
+        get => _trackBrowserPageTitles;
+        set => SetProperty(ref _trackBrowserPageTitles, value);
+    }
+
     public string RuleSummaryDisplay
     {
         get
@@ -175,6 +184,7 @@ public sealed class MainViewModel : ObservableObject
         _credentials = await _store.LoadCredentialsAsync();
         ServerUrlInput = _config.ApiBaseUrl;
         SyncIntervalSeconds = _config.SyncIntervalSeconds;
+        TrackBrowserPageTitles = _config.TrackBrowserPageTitles;
 
         await _tracker.InitializeAsync();
         RefreshLiveState();
@@ -198,7 +208,9 @@ public sealed class MainViewModel : ObservableObject
                 ? "Computer idle (5+ min inactivity)"
                 : app is null
                     ? "No active foreground window"
-                    : $"{app.AppName} ({app.ExecutableName})";
+                    : string.IsNullOrWhiteSpace(app.PageTitle)
+                        ? $"{app.AppName} ({app.ExecutableName})"
+                        : $"{app.AppName} — {app.PageTitle}";
 
         var dur = _tracker.CurrentSessionDuration;
         CurrentSessionDurationDisplay = $"{(int)dur.TotalMinutes:D2}:{dur.Seconds:D2}";
@@ -331,6 +343,15 @@ public sealed class MainViewModel : ObservableObject
         _config.SyncIntervalSeconds = SyncIntervalSeconds;
         await _store.SaveConfigAsync(_config);
         StatusMessage = $"Sync interval saved ({SyncIntervalSeconds} seconds).";
+    }
+
+    public async Task SaveBrowserTitlesSettingAsync()
+    {
+        _config.TrackBrowserPageTitles = TrackBrowserPageTitles;
+        await _store.SaveConfigAsync(_config);
+        StatusMessage = TrackBrowserPageTitles
+            ? "Browser page title tracking enabled (consented)."
+            : "Browser page title tracking disabled.";
     }
 
     public async Task UnpairDeviceAsync()

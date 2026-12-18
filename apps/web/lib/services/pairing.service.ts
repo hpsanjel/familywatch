@@ -8,7 +8,7 @@ import {
 import { HttpError } from "@/lib/api-response";
 import { AuditEventModel } from "@/models/AuditEvent";
 import { DeviceModel } from "@/models/Device";
-import { NotificationModel } from "@/models/Notification";
+import { createNotificationAndPush } from "@/lib/services/notification.service";
 import { PairingCodeModel } from "@/models/PairingCode";
 
 const PAIRING_TTL_MS = 15 * 60 * 1000; // 15 minutes
@@ -162,22 +162,15 @@ export async function completeDevicePairing(input: {
     });
   }
 
-  await NotificationModel.findOneAndUpdate(
-    {
-      ownerId: pairing.ownerId,
-      deviceId: device._id,
-      type: "device_paired",
-      dateKey: `${device._id.toString()}:${now.toISOString().slice(0, 16)}`,
-    },
-    {
-      $setOnInsert: {
-        title: "Device Paired",
-        message: `"${device.deviceName}" is now connected and monitoring transparently.`,
-        read: false,
-      },
-    },
-    { upsert: true }
-  );
+  await createNotificationAndPush({
+    ownerId: pairing.ownerId,
+    deviceId: device._id,
+    type: "device_paired",
+    dateKey: `${device._id.toString()}:${now.toISOString().slice(0, 16)}`,
+    title: "Device Paired",
+    message: `"${device.deviceName}" is now connected and monitoring transparently.`,
+    url: "/dashboard/devices",
+  });
 
   return {
     deviceId: device._id.toString(),

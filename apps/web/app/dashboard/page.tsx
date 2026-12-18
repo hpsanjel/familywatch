@@ -31,12 +31,20 @@ import { formatDuration, formatRelativeTime } from "@/lib/utils";
 import type { DeviceSummaryItem } from "@/components/dashboard/DeviceCard";
 import type { AppUsageRow } from "@/components/dashboard/ApplicationUsageList";
 
+interface WebPageRow {
+  pageTitle: string;
+  appName: string;
+  durationSeconds: number;
+  sessions: number;
+}
+
 interface DailyData {
   date: string;
   timezone: string;
   totalActiveSeconds: number;
   totalIdleSeconds: number;
   applicationBreakdown: AppUsageRow[];
+  webPageBreakdown?: WebPageRow[];
   recentActivity: TimelineItem[];
   ruleStatus: {
     hasRule: boolean;
@@ -105,6 +113,20 @@ export default function DashboardOverviewPage() {
     return () => {
       active = false;
     };
+  }, [fetchAll]);
+
+  // Auto-refresh Overview every 30s so newly synced device telemetry appears automatically
+  useEffect(() => {
+    const timer = setInterval(() => {
+      fetchAll()
+        .then(({ devRes, dailyRes, weeklyRes }) => {
+          setDevices(devRes.devices);
+          setDaily(dailyRes);
+          setWeekly(weeklyRes);
+        })
+        .catch(() => {});
+    }, 30_000);
+    return () => clearInterval(timer);
   }, [fetchAll]);
 
   if (loading) return <LoadingSkeleton />;
@@ -206,7 +228,34 @@ export default function DashboardOverviewPage() {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-3">
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-2 space-y-4">
+              {daily?.webPageBreakdown && daily.webPageBreakdown.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Browser Watch &amp; Web Page Titles</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2.5">
+                    {daily.webPageBreakdown.slice(0, 8).map((page) => (
+                      <div
+                        key={`${page.appName}-${page.pageTitle}`}
+                        className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border)] px-3 py-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">
+                            {page.pageTitle}
+                          </p>
+                          <p className="text-[var(--muted-foreground)]">
+                            {page.appName} · {page.sessions} sessions
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-semibold tabular-nums text-blue-600 dark:text-blue-400">
+                          {formatDuration(page.durationSeconds)}
+                        </span>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
               <ActivityTimeline items={daily?.recentActivity ?? []} />
             </div>
 

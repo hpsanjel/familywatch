@@ -23,6 +23,7 @@ familywatch/
 │       ├── FamilyWatch.Agent/     # WPF UI (7 screens) + Windows APIs + Tray
 │       ├── FamilyWatch.Tests/     # xUnit unit tests
 │       └── FamilyWatch.Installer/ # Publish scripts, Inno Setup & WiX v4 MSI
+│   └── android-agent/             # Kotlin + Jetpack Compose Android APK project
 ├── packages/
 │   └── shared-types/              # Shared TypeScript API contracts
 ├── docs/

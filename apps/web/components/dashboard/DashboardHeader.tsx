@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { apiFetch } from "@/lib/api-client";
 import { formatRelativeTime } from "@/lib/utils";
+import { InstallAppButton } from "@/components/pwa/PwaManager";
 
 interface NotificationItem {
   id: string;
@@ -101,6 +102,7 @@ export function DashboardHeader({
       </div>
 
       <div className="flex items-center gap-2">
+        <InstallAppButton />
         {mounted && (
           <Button
             variant="ghost"

@@ -76,6 +76,7 @@ public sealed class SyncCoordinator
                         AppName = u.AppName,
                         ProcessName = u.ProcessName,
                         ExecutableName = u.ExecutableName,
+                        PageTitle = u.PageTitle,
                         StartedAt = u.StartedAt.UtcDateTime.ToString("O"),
                         EndedAt = u.EndedAt.UtcDateTime.ToString("O"),
                         DurationSeconds = u.DurationSeconds,

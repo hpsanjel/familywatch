@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
 using FamilyWatch.Core.Abstractions;
 using FamilyWatch.Core.Models;
 using FamilyWatch.Core.Services;
@@ -21,6 +22,12 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int GetWindowTextLength(IntPtr hWnd);
+
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
@@ -28,6 +35,13 @@ internal static class NativeMethods
 
 public sealed class WindowsForegroundDetector : IWindowDetector
 {
+    private readonly Func<bool> _shouldTrackBrowserTitles;
+
+    public WindowsForegroundDetector(Func<bool>? shouldTrackBrowserTitles = null)
+    {
+        _shouldTrackBrowserTitles = shouldTrackBrowserTitles ?? (() => true);
+    }
+
     public ForegroundAppInfo? GetForegroundApp()
     {
         var hwnd = NativeMethods.GetForegroundWindow();
@@ -57,13 +71,31 @@ public sealed class WindowsForegroundDetector : IWindowDetector
                 // Access denied on elevated/system processes; fallback to processName.exe
             }
 
-            // Deliberately NEVER read MainWindowTitle to protect user privacy.
-            return AppNameNormalizer.Normalize(processName, executableName);
+            var resolvedExe = string.IsNullOrWhiteSpace(executableName)
+                ? $"{processName}.exe"
+                : executableName;
+
+            string? rawBrowserTitle = null;
+            if (_shouldTrackBrowserTitles() && AppNameNormalizer.IsBrowserExecutable(resolvedExe))
+            {
+                rawBrowserTitle = ReadWindowTitle(hwnd);
+            }
+
+            return AppNameNormalizer.Normalize(processName, executableName, rawBrowserTitle);
         }
         catch
         {
             return null;
         }
+    }
+
+    private static string? ReadWindowTitle(IntPtr hwnd)
+    {
+        int length = NativeMethods.GetWindowTextLength(hwnd);
+        if (length <= 0) return null;
+        var sb = new StringBuilder(Math.Min(length + 1, 512));
+        int copied = NativeMethods.GetWindowText(hwnd, sb, sb.Capacity);
+        return copied > 0 ? sb.ToString() : null;
     }
 }
 

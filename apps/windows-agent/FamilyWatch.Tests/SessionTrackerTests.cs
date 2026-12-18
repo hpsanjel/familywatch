@@ -134,4 +134,37 @@ public sealed class SessionTrackerTests : IDisposable
         Assert.Equal(420, queue.PendingUsage[0].DurationSeconds);
         Assert.Null(queue.InFlightSession);
     }
+
+    [Fact]
+    public async Task BrowserPageTitles_SplitSessionsPerPageAndIgnoreNonBrowserTitles()
+    {
+        var tracker = new SessionTracker(
+            _windowDetector, _idleProvider, _store, _clock);
+
+        _windowDetector.Current = AppNameNormalizer.Normalize(
+            "chrome", "chrome.exe", "Lo-fi Study Music - YouTube - Google Chrome");
+        await tracker.TickAsync();
+
+        _clock.Advance(TimeSpan.FromMinutes(2));
+        _windowDetector.Current = AppNameNormalizer.Normalize(
+            "chrome", "chrome.exe", "Solar System - Wikipedia - Google Chrome");
+        await tracker.TickAsync();
+
+        _clock.Advance(TimeSpan.FromMinutes(3));
+        _windowDetector.Current = AppNameNormalizer.Normalize(
+            "winword", "WINWORD.EXE", "Private Diary.docx - Word");
+        await tracker.TickAsync();
+
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        await tracker.FlushAsync();
+
+        var queue = await _store.LoadQueueStateAsync();
+        Assert.Equal(3, queue.PendingUsage.Count);
+        Assert.Equal("Lo-fi Study Music - YouTube", queue.PendingUsage[0].PageTitle);
+        Assert.Equal(120, queue.PendingUsage[0].DurationSeconds);
+        Assert.Equal("Solar System - Wikipedia", queue.PendingUsage[1].PageTitle);
+        Assert.Equal(180, queue.PendingUsage[1].DurationSeconds);
+        Assert.Null(queue.PendingUsage[2].PageTitle);
+        Assert.Equal(60, queue.PendingUsage[2].DurationSeconds);
+    }
 }

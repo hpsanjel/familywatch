@@ -117,10 +117,35 @@ export async function getDailyReport(
     appName: doc.appName,
     processName: doc.processName,
     executableName: doc.executableName,
+    pageTitle: doc.pageTitle ?? null,
     startedAt: doc.startedAt.toISOString(),
     endedAt: doc.endedAt.toISOString(),
     durationSeconds: doc.durationSeconds,
   }));
+
+  const webTitleMap = new Map<
+    string,
+    { pageTitle: string; appName: string; durationSeconds: number; sessions: number }
+  >();
+  for (const doc of usageDocs) {
+    if (!doc.pageTitle) continue;
+    const key = `${doc.appName}::${doc.pageTitle}`;
+    const existing = webTitleMap.get(key);
+    if (existing) {
+      existing.durationSeconds += doc.durationSeconds;
+      existing.sessions += 1;
+    } else {
+      webTitleMap.set(key, {
+        pageTitle: doc.pageTitle,
+        appName: doc.appName,
+        durationSeconds: doc.durationSeconds,
+        sessions: 1,
+      });
+    }
+  }
+  const webPageBreakdown = Array.from(webTitleMap.values())
+    .sort((a, b) => b.durationSeconds - a.durationSeconds)
+    .slice(0, 25);
 
   const primaryRule = rules[0] ?? null;
   const dailyLimitSeconds = primaryRule
@@ -144,6 +169,7 @@ export async function getDailyReport(
     totalActiveSeconds,
     totalIdleSeconds,
     applicationBreakdown,
+    webPageBreakdown,
     recentActivity,
     ruleStatus: {
       hasRule: Boolean(primaryRule),

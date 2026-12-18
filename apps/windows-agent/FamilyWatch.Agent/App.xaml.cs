@@ -40,7 +40,7 @@ public partial class App : System.Windows.Application
         var config = await store.LoadConfigAsync();
         var apiClient = new FamilyWatchApiClient();
         var clock = new SystemClock();
-        var windowDetector = new WindowsForegroundDetector();
+        var windowDetector = new WindowsForegroundDetector(() => _viewModel?.TrackBrowserPageTitles ?? config.TrackBrowserPageTitles);
         var idleProvider = new WindowsIdleTimeProvider();
 
         _tracker = new SessionTracker(
@@ -50,7 +50,6 @@ public partial class App : System.Windows.Application
             clock,
             TimeSpan.FromSeconds(config.IdleThresholdSeconds));
 
-        _systemMonitor = new WindowsSystemMonitor(_tracker);
         var coordinator = new SyncCoordinator(
             store,
             apiClient,
@@ -59,6 +58,14 @@ public partial class App : System.Windows.Application
 
         _viewModel = new MainViewModel(store, apiClient, _tracker, coordinator);
         await _viewModel.InitializeAsync();
+
+        _systemMonitor = new WindowsSystemMonitor(_tracker, async () =>
+        {
+            if (_viewModel is not null && _viewModel.IsPaired)
+            {
+                await _viewModel.SyncNowAsync();
+            }
+        });
 
         _mainWindow = new MainWindow(_viewModel);
         _mainWindow.Closing += (_, args) =>

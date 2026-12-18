@@ -41,13 +41,16 @@ All `/api/agent/*` endpoints require `Authorization: Bearer <deviceToken>` and v
 - **`POST /api/agent/heartbeat`**: Body `{ operatingSystem, agentVersion, monitoringPaused }`. Updates `lastSeen` and returns `{ status, lastSeen, ruleStatus }`.
 - **`POST /api/agent/usage/sync`**: Body `{ sessions: [{ eventId, appName, processName, executableName, startedAt, endedAt, durationSeconds }] }`. Deduplicates by `(deviceId, eventId)`, rebuilds `DailySummary`, evaluates `ParentalRule`, and returns `{ received, inserted, duplicatesSkipped, ruleStatus }`.
 - **`POST /api/agent/idle/sync`**: Body `{ sessions: [{ eventId, startedAt, endedAt, durationSeconds }] }`. Deduplicates by `(deviceId, eventId)` and rebuilds `DailySummary`.
-- **`POST /api/agent/unpair`**: Revokes the device token when initiated from the Windows Agent UI.
+- **`POST /api/agent/location/sync`**: Body `{ pings: [{ eventId, latitude, longitude, accuracyMeters, batteryPercent, provider, recordedAt }] }`. Deduplicates by `(deviceId, eventId)` and updates `Device.lastLocation`.
+- **`POST /api/agent/unpair`**: Revokes the device token when initiated from the Windows or Android Agent UI.
 
-## Reports, Rules, Notifications & Health
+## Reports, Location, Push, Rules, Notifications & Health
 
 - `GET /api/reports/daily?date=YYYY-MM-DD&deviceId=...`
 - `GET /api/reports/weekly?range=today|yesterday|7d|30d|custom&startDate=...&endDate=...&deviceId=...`
 - `GET /api/reports/applications?range=...&deviceId=...&sortBy=duration|sessions|name&page=1&limit=25`
+- `GET /api/location?deviceId=...`
+- `GET /api/push/status`, `POST /api/push/subscribe`, `DELETE /api/push/subscribe`, `POST /api/push/test`
 - `GET /api/rules`, `POST /api/rules`, `PUT /api/rules/[id]`
 - `GET /api/notifications`, `PATCH /api/notifications`
 - `GET /api/audit`

@@ -1,6 +1,15 @@
 import mongoose, { Schema, type Document, type Model } from "mongoose";
 import type { DeviceStatus } from "@familywatch/shared-types";
 
+export interface ILastLocation {
+  latitude: number;
+  longitude: number;
+  accuracyMeters: number | null;
+  batteryPercent: number | null;
+  provider: "gps" | "network" | "windows";
+  recordedAt: Date;
+}
+
 export interface IDevice extends Document {
   _id: mongoose.Types.ObjectId;
   ownerId: mongoose.Types.ObjectId;
@@ -12,6 +21,7 @@ export interface IDevice extends Document {
   status: DeviceStatus;
   monitoringPaused: boolean;
   revokedAt: Date | null;
+  lastLocation?: ILastLocation | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -46,6 +56,24 @@ const DeviceSchema = new Schema<IDevice>(
     },
     monitoringPaused: { type: Boolean, default: false },
     revokedAt: { type: Date, default: null },
+    lastLocation: {
+      type: new Schema<ILastLocation>(
+        {
+          latitude: { type: Number, required: true },
+          longitude: { type: Number, required: true },
+          accuracyMeters: { type: Number, default: null },
+          batteryPercent: { type: Number, default: null },
+          provider: {
+            type: String,
+            enum: ["gps", "network", "windows"],
+            default: "gps",
+          },
+          recordedAt: { type: Date, required: true },
+        },
+        { _id: false }
+      ),
+      default: null,
+    },
   },
   { timestamps: true }
 );

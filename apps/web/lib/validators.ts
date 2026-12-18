@@ -68,6 +68,7 @@ export const usageSessionItemSchema = z
     appName: z.string().trim().min(1).max(150),
     processName: z.string().trim().min(1).max(150),
     executableName: z.string().trim().min(1).max(200),
+    pageTitle: z.string().trim().min(1).max(240).optional(),
     startedAt: z.string().datetime({ offset: true }),
     endedAt: z.string().datetime({ offset: true }),
     durationSeconds: z.number().int().min(1).max(86400),
@@ -95,6 +96,20 @@ export const idleSessionItemSchema = z
 
 export const syncIdleSchema = z.object({
   sessions: z.array(idleSessionItemSchema).min(1).max(500),
+});
+
+export const locationPingItemSchema = z.object({
+  eventId: z.string().trim().min(4).max(128),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  accuracyMeters: z.number().min(0).max(100000).optional(),
+  batteryPercent: z.number().int().min(0).max(100).optional(),
+  provider: z.enum(["gps", "network", "windows"]).default("gps"),
+  recordedAt: z.string().datetime({ offset: true }),
+});
+
+export const syncLocationSchema = z.object({
+  pings: z.array(locationPingItemSchema).min(1).max(100),
 });
 
 export const allowedScheduleSchema = z.object({

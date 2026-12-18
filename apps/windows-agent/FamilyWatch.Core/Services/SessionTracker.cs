@@ -37,7 +37,11 @@ public sealed class SessionTracker
     public bool IsIdle => _currentIdle is not null;
     public ForegroundAppInfo? CurrentApp => _currentUsage is null
         ? null
-        : new ForegroundAppInfo(_currentUsage.AppName, _currentUsage.ProcessName, _currentUsage.ExecutableName);
+        : new ForegroundAppInfo(
+            _currentUsage.AppName,
+            _currentUsage.ProcessName,
+            _currentUsage.ExecutableName,
+            _currentUsage.PageTitle);
 
     public TimeSpan CurrentSessionDuration => _currentUsage is null
         ? TimeSpan.Zero
@@ -147,7 +151,11 @@ public sealed class SessionTracker
             var sameApp = string.Equals(
                 _currentUsage.ExecutableName,
                 foreground.ExecutableName,
-                StringComparison.OrdinalIgnoreCase);
+                StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(
+                    _currentUsage.PageTitle,
+                    foreground.PageTitle,
+                    StringComparison.Ordinal);
 
             if (!sameApp)
             {
@@ -255,6 +263,7 @@ public sealed class SessionTracker
             AppName = app.AppName,
             ProcessName = app.ProcessName,
             ExecutableName = app.ExecutableName,
+            PageTitle = app.PageTitle,
             StartedAt = startedAt,
             EndedAt = startedAt,
             DurationSeconds = 0,

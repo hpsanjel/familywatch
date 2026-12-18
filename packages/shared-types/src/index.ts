@@ -14,9 +14,20 @@ export interface UsageSessionPayload {
   appName: string;
   processName: string;
   executableName: string;
+  pageTitle?: string;
   startedAt: string; // ISO-8601 UTC
   endedAt: string;   // ISO-8601 UTC
   durationSeconds: number;
+}
+
+export interface LocationPingPayload {
+  eventId: string;
+  latitude: number;
+  longitude: number;
+  accuracyMeters?: number;
+  batteryPercent?: number;
+  provider?: "gps" | "network" | "windows";
+  recordedAt: string; // ISO-8601 UTC
 }
 
 export interface IdleSessionPayload {

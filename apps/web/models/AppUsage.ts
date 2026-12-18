@@ -8,6 +8,7 @@ export interface IAppUsage extends Document {
   appName: string;
   processName: string;
   executableName: string;
+  pageTitle?: string | null;
   startedAt: Date;
   endedAt: Date;
   durationSeconds: number;
@@ -33,6 +34,7 @@ const AppUsageSchema = new Schema<IAppUsage>(
     appName: { type: String, required: true, trim: true, maxlength: 150 },
     processName: { type: String, required: true, trim: true, maxlength: 150 },
     executableName: { type: String, required: true, trim: true, maxlength: 200 },
+    pageTitle: { type: String, default: null, trim: true, maxlength: 240 },
     startedAt: { type: Date, required: true },
     endedAt: { type: Date, required: true },
     durationSeconds: { type: Number, required: true, min: 1, max: 86400 },

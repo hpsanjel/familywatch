@@ -6,11 +6,13 @@ namespace FamilyWatch.Agent.Native;
 public sealed class WindowsSystemMonitor : IDisposable
 {
     private readonly SessionTracker _tracker;
+    private readonly Func<Task>? _onBeforeSuspendAsync;
     private bool _disposed;
 
-    public WindowsSystemMonitor(SessionTracker tracker)
+    public WindowsSystemMonitor(SessionTracker tracker, Func<Task>? onBeforeSuspendAsync = null)
     {
         _tracker = tracker;
+        _onBeforeSuspendAsync = onBeforeSuspendAsync;
         SystemEvents.SessionSwitch += OnSessionSwitch;
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
     }
@@ -24,6 +26,10 @@ public sealed class WindowsSystemMonitor : IDisposable
                 e.Reason == SessionSwitchReason.RemoteDisconnect)
             {
                 await _tracker.OnSystemLockedOrSuspendedAsync();
+                if (_onBeforeSuspendAsync is not null)
+                {
+                    await _onBeforeSuspendAsync();
+                }
             }
             else if (e.Reason == SessionSwitchReason.SessionUnlock ||
                      e.Reason == SessionSwitchReason.ConsoleConnect ||
@@ -45,6 +51,10 @@ public sealed class WindowsSystemMonitor : IDisposable
             if (e.Mode == PowerModes.Suspend)
             {
                 await _tracker.OnSystemLockedOrSuspendedAsync();
+                if (_onBeforeSuspendAsync is not null)
+                {
+                    await _onBeforeSuspendAsync();
+                }
             }
             else if (e.Mode == PowerModes.Resume)
             {

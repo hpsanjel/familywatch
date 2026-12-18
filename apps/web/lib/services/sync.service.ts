@@ -12,7 +12,7 @@ import { AppUsageModel } from "@/models/AppUsage";
 import { DailySummaryModel } from "@/models/DailySummary";
 import { DeviceModel, type IDevice } from "@/models/Device";
 import { IdleSessionModel } from "@/models/IdleSession";
-import { NotificationModel } from "@/models/Notification";
+import { createNotificationAndPush } from "@/lib/services/notification.service";
 import { ParentalRuleModel } from "@/models/ParentalRule";
 import { UserModel } from "@/models/User";
 
@@ -151,58 +151,37 @@ export async function evaluateRulesForDevice(
 
   if (rule.notificationsEnabled) {
     if (isLimitExceeded) {
-      await NotificationModel.findOneAndUpdate(
-        {
-          ownerId: device.ownerId,
-          deviceId: device._id,
-          type: "screen_time_limit",
-          dateKey: todayStr,
-        },
-        {
-          $setOnInsert: {
-            title: "Daily Screen Time Limit Reached",
-            message: `${device.deviceName} has reached its daily limit of ${formatDurationBrief(limit)} (${formatDurationBrief(totalActiveToday)} used today).`,
-            read: false,
-          },
-        },
-        { upsert: true }
-      );
+      await createNotificationAndPush({
+        ownerId: device.ownerId,
+        deviceId: device._id,
+        type: "screen_time_limit",
+        dateKey: todayStr,
+        title: "Daily Screen Time Limit Reached",
+        message: `${device.deviceName} has reached its daily limit of ${formatDurationBrief(limit)} (${formatDurationBrief(totalActiveToday)} used today).`,
+        url: "/dashboard/rules",
+      });
     } else if (isWarning) {
-      await NotificationModel.findOneAndUpdate(
-        {
-          ownerId: device.ownerId,
-          deviceId: device._id,
-          type: "screen_time_warning",
-          dateKey: todayStr,
-        },
-        {
-          $setOnInsert: {
-            title: "Screen Time Approaching Limit",
-            message: `${device.deviceName} has used ${percentUsed}% (${formatDurationBrief(totalActiveToday)}) of its ${formatDurationBrief(limit)} daily limit.`,
-            read: false,
-          },
-        },
-        { upsert: true }
-      );
+      await createNotificationAndPush({
+        ownerId: device.ownerId,
+        deviceId: device._id,
+        type: "screen_time_warning",
+        dateKey: todayStr,
+        title: "Screen Time Approaching Limit",
+        message: `${device.deviceName} has used ${percentUsed}% (${formatDurationBrief(totalActiveToday)}) of its ${formatDurationBrief(limit)} daily limit.`,
+        url: "/dashboard/rules",
+      });
     }
 
     if (!withinAllowedSchedule && !device.monitoringPaused) {
-      await NotificationModel.findOneAndUpdate(
-        {
-          ownerId: device.ownerId,
-          deviceId: device._id,
-          type: "outside_schedule",
-          dateKey: todayStr,
-        },
-        {
-          $setOnInsert: {
-            title: "Activity Outside Allowed Schedule",
-            message: `${device.deviceName} recorded screen activity outside the configured allowed schedule.`,
-            read: false,
-          },
-        },
-        { upsert: true }
-      );
+      await createNotificationAndPush({
+        ownerId: device.ownerId,
+        deviceId: device._id,
+        type: "outside_schedule",
+        dateKey: todayStr,
+        title: "Activity Outside Allowed Schedule",
+        message: `${device.deviceName} recorded screen activity outside the configured allowed schedule.`,
+        url: "/dashboard/rules",
+      });
     }
   }
 
@@ -282,6 +261,7 @@ export async function syncDeviceUsageSessions(
         appName: s.appName,
         processName: s.processName,
         executableName: s.executableName,
+        pageTitle: s.pageTitle ?? null,
         startedAt,
         endedAt,
         durationSeconds: s.durationSeconds,

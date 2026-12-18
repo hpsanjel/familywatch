@@ -7,6 +7,7 @@ export interface TimelineItem {
   deviceName: string;
   appName: string;
   executableName: string;
+  pageTitle?: string | null;
   startedAt: string;
   endedAt: string;
   durationSeconds: number;
@@ -48,7 +49,11 @@ export function ActivityTimeline({ items }: { items: TimelineItem[] }) {
                       <Clock className="h-3.5 w-3.5" />
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate font-medium">{item.appName}</p>
+                      <p className="truncate font-medium">
+                        {item.pageTitle
+                          ? `${item.appName} — ${item.pageTitle}`
+                          : item.appName}
+                      </p>
                       <p className="truncate text-xs text-[var(--muted-foreground)]">
                         {item.deviceName} · {startLabel} – {endLabel}
                       </p>

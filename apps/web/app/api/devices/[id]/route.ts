@@ -10,7 +10,7 @@ import {
 } from "@/lib/services/reports.service";
 import { AuditEventModel } from "@/models/AuditEvent";
 import { DeviceModel } from "@/models/Device";
-import { NotificationModel } from "@/models/Notification";
+import { createNotificationAndPush } from "@/lib/services/notification.service";
 import { ParentalRuleModel } from "@/models/ParentalRule";
 
 const patchDeviceSchema = z.object({
@@ -159,22 +159,15 @@ export async function DELETE(
         summary: `Revoked device "${device.deviceName}".`,
       });
 
-      await NotificationModel.findOneAndUpdate(
-        {
-          ownerId: user._id,
-          deviceId: device._id,
-          type: "device_revoked",
-          dateKey: `${device._id.toString()}:${now.toISOString().slice(0, 16)}`,
-        },
-        {
-          $setOnInsert: {
-            title: "Device Revoked",
-            message: `Access for "${device.deviceName}" has been revoked. You can re-register it anytime.`,
-            read: false,
-          },
-        },
-        { upsert: true }
-      );
+      await createNotificationAndPush({
+        ownerId: user._id,
+        deviceId: device._id,
+        type: "device_revoked",
+        dateKey: `${device._id.toString()}:${now.toISOString().slice(0, 16)}`,
+        title: "Device Revoked",
+        message: `Access for "${device.deviceName}" has been revoked. You can re-register it anytime.`,
+        url: "/dashboard/devices",
+      });
     }
 
     return ok({

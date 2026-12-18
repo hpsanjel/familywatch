@@ -7,6 +7,7 @@ import {
   Laptop,
   AppWindow,
   BarChart3,
+  MapPin,
   ShieldCheck,
   Settings,
   Shield,
@@ -18,6 +19,7 @@ const NAV_ITEMS = [
   { href: "/dashboard/devices", label: "Devices", icon: Laptop },
   { href: "/dashboard/applications", label: "Application Usage", icon: AppWindow },
   { href: "/dashboard/reports", label: "Activity Reports", icon: BarChart3 },
+  { href: "/dashboard/location", label: "Family Map", icon: MapPin },
   { href: "/dashboard/rules", label: "Screen Time Rules", icon: ShieldCheck },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];

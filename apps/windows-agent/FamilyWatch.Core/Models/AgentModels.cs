@@ -7,6 +7,7 @@ public sealed class AgentConfig
     public int HeartbeatIntervalSeconds { get; set; } = 60;
     public int IdleThresholdSeconds { get; set; } = 300; // 5 minutes
     public int PollIntervalSeconds { get; set; } = 5;
+    public bool TrackBrowserPageTitles { get; set; } = true;
 }
 
 public sealed class DeviceCredentials
@@ -20,7 +21,8 @@ public sealed class DeviceCredentials
 public sealed record ForegroundAppInfo(
     string AppName,
     string ProcessName,
-    string ExecutableName
+    string ExecutableName,
+    string? PageTitle = null
 );
 
 public sealed class UsageSessionRecord
@@ -29,6 +31,7 @@ public sealed class UsageSessionRecord
     public string AppName { get; set; } = string.Empty;
     public string ProcessName { get; set; } = string.Empty;
     public string ExecutableName { get; set; } = string.Empty;
+    public string? PageTitle { get; set; }
     public DateTimeOffset StartedAt { get; set; }
     public DateTimeOffset EndedAt { get; set; }
     public int DurationSeconds { get; set; }

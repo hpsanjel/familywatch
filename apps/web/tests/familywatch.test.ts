@@ -36,6 +36,13 @@ import { PairingCodeModel } from "@/models/PairingCode";
 import { ParentalRuleModel } from "@/models/ParentalRule";
 import { NotificationModel } from "@/models/Notification";
 import { AuditEventModel } from "@/models/AuditEvent";
+import { PushSubscriptionModel } from "@/models/PushSubscription";
+import { LocationPingModel } from "@/models/LocationPing";
+import { createNotificationAndPush } from "@/lib/services/notification.service";
+import {
+  syncDeviceLocationPings,
+  getFamilyLocations,
+} from "@/lib/services/location.service";
 
 const TEST_MONGO_URI =
   process.env.TEST_MONGODB_URI || "mongodb://127.0.0.1:27099/familywatch_test";
@@ -127,6 +134,8 @@ describe("FamilyWatch MongoDB Integration Tests", () => {
       ParentalRuleModel.deleteMany({}),
       NotificationModel.deleteMany({}),
       AuditEventModel.deleteMany({}),
+      PushSubscriptionModel.deleteMany({}),
+      LocationPingModel.deleteMany({}),
     ]);
   });
 
@@ -343,5 +352,109 @@ describe("FamilyWatch MongoDB Integration Tests", () => {
     });
     expect(rePaired.deviceId).toBe(paired.deviceId);
     expect(rePaired.deviceToken).not.toBe(paired.deviceToken);
+  });
+
+  it("deduplicates notifications and stores push subscriptions per owner", async () => {
+    const parent = await UserModel.create({
+      name: "Push Parent",
+      email: "push@example.com",
+      passwordHash: await hashPassword("Password123!"),
+      timezone: "UTC",
+    });
+
+    await PushSubscriptionModel.create({
+      ownerId: parent._id,
+      endpoint: "https://fcm.googleapis.com/fcm/send/example-endpoint-1",
+      keys: { p256dh: "BExamplePublicKey123456", auth: "AuthSecret123" },
+      userAgent: "Chrome Android",
+    });
+    expect(
+      await PushSubscriptionModel.countDocuments({ ownerId: parent._id })
+    ).toBe(1);
+
+    const first = await createNotificationAndPush({
+      ownerId: parent._id,
+      deviceId: null,
+      type: "screen_time_warning",
+      dateKey: "2026-12-18",
+      title: "Warning",
+      message: "80% reached",
+    });
+    const second = await createNotificationAndPush({
+      ownerId: parent._id,
+      deviceId: null,
+      type: "screen_time_warning",
+      dateKey: "2026-12-18",
+      title: "Warning",
+      message: "80% reached",
+    });
+
+    expect(first.created).toBe(true);
+    expect(second.created).toBe(false);
+    expect(await NotificationModel.countDocuments({ ownerId: parent._id })).toBe(1);
+  });
+
+  it("syncs browser pageTitle and consented location pings without duplicates", async () => {
+    const parent = await UserModel.create({
+      name: "Family Parent",
+      email: "family@example.com",
+      passwordHash: await hashPassword("Password123!"),
+      timezone: "UTC",
+    });
+
+    const pairing = await createPairingCodeForOwner(parent._id, {
+      deviceName: "Family Phone",
+    });
+    const paired = await completeDevicePairing({
+      code: pairing.code,
+      operatingSystem: "Android 15",
+      agentVersion: "1.0.0-android",
+    });
+    const device = await DeviceModel.findById(paired.deviceId);
+    expect(device).not.toBeNull();
+
+    await syncDeviceUsageSessions(device!, [
+      {
+        eventId: "yt-evt-1",
+        appName: "Google Chrome",
+        processName: "chrome",
+        executableName: "chrome.exe",
+        pageTitle: "Science Documentary - YouTube",
+        startedAt: "2026-12-18T11:00:00.000Z",
+        endedAt: "2026-12-18T11:02:00.000Z",
+        durationSeconds: 120,
+      },
+    ]);
+
+    const daily = await getDailyReport(parent._id, "UTC", {
+      date: "2026-12-18",
+    });
+    expect(daily.webPageBreakdown).toHaveLength(1);
+    expect(daily.webPageBreakdown[0].pageTitle).toBe(
+      "Science Documentary - YouTube"
+    );
+    expect(daily.webPageBreakdown[0].durationSeconds).toBe(120);
+
+    const pings = [
+      {
+        eventId: "loc-ping-1",
+        latitude: 37.422,
+        longitude: -122.084,
+        accuracyMeters: 12,
+        batteryPercent: 85,
+        provider: "gps" as const,
+        recordedAt: "2026-12-18T11:05:00.000Z",
+      },
+    ];
+    const loc1 = await syncDeviceLocationPings(device!, pings);
+    const loc2 = await syncDeviceLocationPings(device!, pings);
+    expect(loc1.inserted).toBe(1);
+    expect(loc2.inserted).toBe(0);
+    expect(loc2.duplicatesSkipped).toBe(1);
+
+    const familyLocs = await getFamilyLocations(parent._id);
+    expect(familyLocs.devices[0].lastLocation?.latitude).toBeCloseTo(37.422);
+    expect(familyLocs.devices[0].lastLocation?.batteryPercent).toBe(85);
+    expect(familyLocs.history).toHaveLength(1);
   });
 });

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { apiFetch } from "@/lib/api-client";
 import { formatRelativeTime } from "@/lib/utils";
+import { PushNotificationsCard } from "@/components/pwa/PwaManager";
 
 interface SessionResponse {
   user: {
@@ -185,6 +186,8 @@ export default function SettingsPage() {
         </Card>
 
         <div className="space-y-6">
+          <PushNotificationsCard />
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">

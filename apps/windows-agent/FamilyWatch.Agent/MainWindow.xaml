@@ -181,11 +181,17 @@
                     <StackPanel>
                         <TextBlock Text="Information Collected" FontWeight="Bold" Foreground="#166534" Margin="0,0,0,6" />
                         <TextBlock Text="• Foreground application name, process name, and executable filename" Margin="0,2" />
+                        <TextBlock Text="• Active browser tab titles only (when consented below, e.g. YouTube video title)" Margin="0,2" />
                         <TextBlock Text="• Active session start/end timestamps and duration in seconds" Margin="0,2" />
-                        <TextBlock Text="• Idle duration after 5 minutes of no keyboard/mouse activity" Margin="0,2,0,16" />
+                        <TextBlock Text="• Idle duration after 5 minutes of no keyboard/mouse activity" Margin="0,2,0,12" />
+
+                        <CheckBox Content="Record active browser page titles (Chrome, Edge, Firefox, Brave)"
+                                  IsChecked="{Binding TrackBrowserPageTitles}"
+                                  Command="{Binding ToggleBrowserTitlesCommand}"
+                                  FontWeight="SemiBold" Margin="0,0,0,14" />
 
                         <TextBlock Text="Information NEVER Collected" FontWeight="Bold" Foreground="#991B1B" Margin="0,0,0,6" />
-                        <TextBlock Text="• NO window titles, document names, or website URLs" Margin="0,2" />
+                        <TextBlock Text="• NO window titles for non-browser apps (Word, chat, password managers)" Margin="0,2" />
                         <TextBlock Text="• NO keystrokes, passwords, or clipboard contents" Margin="0,2" />
                         <TextBlock Text="• NO hidden screenshots, webcam, or microphone access" Margin="0,2" />
                     </StackPanel>

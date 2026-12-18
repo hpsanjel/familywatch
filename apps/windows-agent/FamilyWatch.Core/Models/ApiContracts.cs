@@ -97,6 +97,10 @@ public sealed class UsageSyncItem
     [JsonPropertyName("executableName")]
     public string ExecutableName { get; set; } = string.Empty;
 
+    [JsonPropertyName("pageTitle")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PageTitle { get; set; }
+
     [JsonPropertyName("startedAt")]
     public string StartedAt { get; set; } = string.Empty;
 
