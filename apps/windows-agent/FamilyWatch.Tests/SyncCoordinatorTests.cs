@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text;
 using FamilyWatch.Core.Models;
 using FamilyWatch.Core.Services;
 using Xunit;
@@ -65,5 +67,51 @@ public sealed class SyncCoordinatorTests : IDisposable
         Assert.True(ok2.Success);
         Assert.Equal(0, ok2.UsageSyncedCount);
         Assert.Single(fakeApi.ReceivedUsage);
+    }
+
+    [Fact]
+    public async Task ApiClient_PreservesAuthorizationHeaderAcrossSameHostRedirect()
+    {
+        var handler = new RedirectTestHandler();
+        using var httpClient = new HttpClient(handler);
+        var client = new FamilyWatchApiClient(httpClient);
+
+        var res = await client.SendHeartbeatAsync(
+            "https://www.example.test",
+            "tok_secret_1234567890",
+            new HeartbeatRequest { OperatingSystem = "Windows 11", AgentVersion = "1.0.0" });
+
+        Assert.Equal("online", res.Status);
+        Assert.Equal(2, handler.Calls);
+        Assert.Equal("Bearer tok_secret_1234567890", handler.LastAuthHeader);
+    }
+
+    private sealed class RedirectTestHandler : HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+        public string? LastAuthHeader { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            Calls++;
+            LastAuthHeader = request.Headers.Authorization?.ToString();
+
+            if (request.RequestUri?.Host == "www.example.test")
+            {
+                var redirect = new HttpResponseMessage(HttpStatusCode.PermanentRedirect);
+                redirect.Headers.Location = new Uri("https://example.test/api/agent/heartbeat");
+                return Task.FromResult(redirect);
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    "{\"ok\":true,\"data\":{\"status\":\"online\",\"lastSeen\":\"2026-12-18T12:00:00Z\"}}",
+                    Encoding.UTF8,
+                    "application/json"),
+            });
+        }
     }
 }

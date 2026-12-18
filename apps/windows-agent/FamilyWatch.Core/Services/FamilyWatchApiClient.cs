@@ -31,7 +31,13 @@ public sealed class FamilyWatchApiClient : IApiClient
 
     public FamilyWatchApiClient(HttpClient? httpClient = null)
     {
-        _httpClient = httpClient ?? new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        _httpClient = httpClient ?? new HttpClient(new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+        })
+        {
+            Timeout = TimeSpan.FromSeconds(15),
+        };
     }
 
     public Task<PairingCompleteResponse> CompletePairingAsync(
@@ -109,24 +115,105 @@ public sealed class FamilyWatchApiClient : IApiClient
         object payload,
         CancellationToken ct)
     {
-        using var message = new HttpRequestMessage(method, url);
-        message.Content = JsonContent.Create(payload);
-        if (!string.IsNullOrWhiteSpace(deviceToken))
+        var currentUrl = NormalizeInitialUrl(url);
+        HttpResponseMessage? response = null;
+
+        try
         {
-            message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", deviceToken);
+            for (int redirectCount = 0; redirectCount < 4; redirectCount++)
+            {
+                using var message = new HttpRequestMessage(method, currentUrl);
+                message.Content = JsonContent.Create(payload);
+                if (!string.IsNullOrWhiteSpace(deviceToken))
+                {
+                    message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", deviceToken);
+                    message.Headers.Add("X-Device-Token", deviceToken);
+                }
+
+                response?.Dispose();
+                response = await _httpClient.SendAsync(message, ct);
+
+                if (!IsRedirectStatus(response.StatusCode) || response.Headers.Location is null)
+                {
+                    break;
+                }
+
+                var nextUri = response.Headers.Location.IsAbsoluteUri
+                    ? response.Headers.Location
+                    : new Uri(new Uri(currentUrl), response.Headers.Location);
+
+                if (!IsSafeRedirect(new Uri(currentUrl), nextUri))
+                {
+                    break;
+                }
+
+                currentUrl = nextUri.ToString();
+            }
+
+            var envelope = await response!.Content.ReadFromJsonAsync<ApiEnvelope<T>>(JsonOptions, ct);
+
+            if (!response.IsSuccessStatusCode || envelope is null || !envelope.Ok)
+            {
+                var code = envelope?.Error?.Code ?? "HTTP_ERROR";
+                var msg = envelope?.Error?.Message ?? $"Request failed with status {(int)response.StatusCode}.";
+                throw new FamilyWatchApiException(response.StatusCode, code, msg);
+            }
+
+            return envelope.Data!;
+        }
+        finally
+        {
+            response?.Dispose();
+        }
+    }
+
+    private static bool IsRedirectStatus(HttpStatusCode statusCode)
+    {
+        int code = (int)statusCode;
+        return code is 301 or 302 or 303 or 307 or 308;
+    }
+
+    private static bool IsSafeRedirect(Uri from, Uri to)
+    {
+        if (from.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase) &&
+            to.Scheme.Equals("http", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
         }
 
-        using var response = await _httpClient.SendAsync(message, ct);
-        var envelope = await response.Content.ReadFromJsonAsync<ApiEnvelope<T>>(JsonOptions, ct);
+        static string StripWww(string host) =>
+            host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? host[4..] : host;
 
-        if (!response.IsSuccessStatusCode || envelope is null || !envelope.Ok)
+        return string.Equals(StripWww(from.Host), StripWww(to.Host), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string NormalizeInitialUrl(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
         {
-            var code = envelope?.Error?.Code ?? "HTTP_ERROR";
-            var msg = envelope?.Error?.Message ?? $"Request failed with status {(int)response.StatusCode}.";
-            throw new FamilyWatchApiException(response.StatusCode, code, msg);
+            return url;
         }
 
-        return envelope.Data!;
+        if (uri.Scheme.Equals("http", StringComparison.OrdinalIgnoreCase) &&
+            !uri.IsLoopback &&
+            !IsPrivateLanHost(uri.Host))
+        {
+            var builder = new UriBuilder(uri) { Scheme = "https", Port = -1 };
+            return builder.Uri.ToString();
+        }
+
+        return url;
+    }
+
+    private static bool IsPrivateLanHost(string host)
+    {
+        if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase)) return true;
+        if (!IPAddress.TryParse(host, out var ip)) return false;
+        var bytes = ip.GetAddressBytes();
+        if (bytes.Length != 4) return false;
+        return bytes[0] == 10 ||
+               (bytes[0] == 192 && bytes[1] == 168) ||
+               (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31);
     }
 
     private static string BuildUrl(string baseUrl, string path)

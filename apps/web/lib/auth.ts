@@ -58,7 +58,16 @@ export async function authenticateAgentRequest(
   request: Request
 ): Promise<IDevice> {
   const authHeader = request.headers.get("authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+  const fallbackToken = request.headers.get("x-device-token");
+
+  let rawToken = "";
+  if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
+    rawToken = authHeader.slice(7).trim();
+  } else if (fallbackToken) {
+    rawToken = fallbackToken.trim();
+  }
+
+  if (!rawToken) {
     throw new HttpError(
       401,
       "MISSING_DEVICE_TOKEN",
@@ -66,8 +75,7 @@ export async function authenticateAgentRequest(
     );
   }
 
-  const rawToken = authHeader.slice("Bearer ".length).trim();
-  if (!rawToken || rawToken.length < 16) {
+  if (rawToken.length < 16) {
     throw new HttpError(
       401,
       "INVALID_DEVICE_TOKEN",
