@@ -1,0 +1,27 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="FamilyWatch Agent"
+           Manufacturer="FamilyWatch"
+           Version="1.0.0.0"
+           UpgradeCode="7B6F1B8A-8F34-4D2B-A961-9A2F8B413C01"
+           Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of FamilyWatch Agent is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLFOLDER" Name="FamilyWatch" />
+    </StandardDirectory>
+
+    <Component Id="AgentExecutable" Directory="INSTALLFOLDER" Guid="D1C84E10-B37A-4A56-9E93-2E0C31A81A10">
+      <File Id="FamilyWatchAgentExe" Source="publish\win-x64\FamilyWatch.Agent.exe" KeyPath="yes" />
+      <RegistryValue Root="HKCU"
+                     Key="Software\Microsoft\Windows\CurrentVersion\Run"
+                     Name="FamilyWatchAgent"
+                     Type="string"
+                     Value="[INSTALLFOLDER]FamilyWatch.Agent.exe" />
+    </Component>
+
+    <Feature Id="MainFeature" Title="FamilyWatch Agent" Level="1">
+      <ComponentRef Id="AgentExecutable" />
+    </Feature>
+  </Package>
+</Wix>

@@ -1,0 +1,223 @@
+<Window x:Class="FamilyWatch.Agent.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:FamilyWatch.Agent.ViewModels"
+        Title="FamilyWatch — Transparent Parental Screen-Time Agent"
+        Height="620" Width="920"
+        MinHeight="540" MinWidth="780"
+        WindowStartupLocation="CenterScreen"
+        Background="#F8FAFC">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar Navigation -->
+        <Border Grid.Column="0" Background="#0F172A" Padding="18">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="FamilyWatch" Foreground="White" FontSize="20" FontWeight="Bold" />
+                    <TextBlock Text="Transparent Windows Agent" Foreground="#94A3B8" FontSize="11" Margin="0,2,0,18" />
+
+                    <Button Content="1. Welcome" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AgentScreen.Welcome}"
+                            HorizontalContentAlignment="Left" Background="Transparent" Foreground="White" BorderThickness="0" Margin="0,2" />
+                    <Button Content="2. Pair Device" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AgentScreen.PairDevice}"
+                            HorizontalContentAlignment="Left" Background="Transparent" Foreground="White" BorderThickness="0" Margin="0,2" />
+                    <Button Content="3. Monitoring Status" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AgentScreen.MonitoringStatus}"
+                            HorizontalContentAlignment="Left" Background="Transparent" Foreground="White" BorderThickness="0" Margin="0,2" />
+                    <Button Content="4. Sync Status" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AgentScreen.SyncStatus}"
+                            HorizontalContentAlignment="Left" Background="Transparent" Foreground="White" BorderThickness="0" Margin="0,2" />
+                    <Button Content="5. Privacy Information" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AgentScreen.PrivacyInfo}"
+                            HorizontalContentAlignment="Left" Background="Transparent" Foreground="White" BorderThickness="0" Margin="0,2" />
+                    <Button Content="6. Pause Monitoring" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AgentScreen.PauseMonitoring}"
+                            HorizontalContentAlignment="Left" Background="Transparent" Foreground="White" BorderThickness="0" Margin="0,2" />
+                    <Button Content="7. Unpair Device" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AgentScreen.UnpairDevice}"
+                            HorizontalContentAlignment="Left" Background="Transparent" Foreground="#FCA5A5" BorderThickness="0" Margin="0,2" />
+                </StackPanel>
+
+                <!-- Persistent Visible Status Indicator -->
+                <Border DockPanel.Dock="Bottom" Background="#1E293B" CornerRadius="8" Padding="12">
+                    <StackPanel>
+                        <TextBlock Text="STATUS" Foreground="#94A3B8" FontSize="10" FontWeight="Bold" />
+                        <Border Background="{Binding StatusBadgeBrush}" CornerRadius="6" Padding="8,4" Margin="0,6,0,0">
+                            <TextBlock Text="{Binding StatusBadgeText}" Foreground="White" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        </Border>
+                        <TextBlock Text="{Binding PairedDeviceName}" Foreground="#CBD5E1" FontSize="11" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+            </DockPanel>
+        </Border>
+
+        <!-- Main Content Area -->
+        <Grid Grid.Column="1" Margin="28">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Status / Error Banners -->
+            <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                <Border Background="#DCFCE7" BorderBrush="#86EFAC" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,6">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding StatusMessage}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBlock Text="{Binding StatusMessage}" Foreground="#166534" TextWrapping="Wrap" />
+                </Border>
+                <Border Background="#FEE2E2" BorderBrush="#FCA5A5" BorderThickness="1" CornerRadius="6" Padding="10">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ErrorMessage}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="#991B1B" TextWrapping="Wrap" />
+                </Border>
+            </StackPanel>
+
+            <!-- Screen 1: Welcome -->
+            <StackPanel Grid.Row="1" Visibility="{Binding IsWelcomeScreen, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Welcome to FamilyWatch" FontSize="26" FontWeight="Bold" Foreground="#0F172A" />
+                <TextBlock Text="Transparent, privacy-conscious screen-time monitoring for Windows." FontSize="14" Foreground="#475569" Margin="0,6,0,20" />
+                <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="How FamilyWatch Works" FontSize="16" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,10" />
+                        <TextBlock Text="• Tracks active foreground application names and duration." Margin="0,4" Foreground="#334155" />
+                        <TextBlock Text="• Automatically pauses counting when idle for 5+ minutes or locked." Margin="0,4" Foreground="#334155" />
+                        <TextBlock Text="• Never hides from view and never captures keystrokes, window titles, or screenshots." Margin="0,4" Foreground="#334155" />
+                        <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                            <Button Content="Pair This Device" Background="#2563EB" Foreground="White" BorderThickness="0"
+                                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AgentScreen.PairDevice}" />
+                            <Button Content="View Privacy Disclosure" Background="#E2E8F0" Foreground="#0F172A" BorderThickness="0" Margin="10,0,0,0"
+                                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AgentScreen.PrivacyInfo}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Screen 2: Pair Device -->
+            <StackPanel Grid.Row="1" Visibility="{Binding IsPairScreen, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Pair Windows Device" FontSize="24" FontWeight="Bold" Foreground="#0F172A" />
+                <TextBlock Text="Enter the one-time pairing code generated in the Parent Dashboard." FontSize="13" Foreground="#475569" Margin="0,4,0,18" />
+                <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="20">
+                    <StackPanel MaxWidth="440" HorizontalAlignment="Left">
+                        <TextBlock Text="Dashboard Server URL" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding ServerUrlInput, UpdateSourceTrigger=PropertyChanged}" Padding="8" Margin="0,0,0,12" />
+
+                        <TextBlock Text="Pairing Code (8 characters)" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding PairingCodeInput, UpdateSourceTrigger=PropertyChanged}" Padding="8" FontSize="16" CharacterCasing="Upper" Margin="0,0,0,12" />
+
+                        <TextBlock Text="Friendly Device Name" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding DeviceNameInput, UpdateSourceTrigger=PropertyChanged}" Padding="8" Margin="0,0,0,16" />
+
+                        <Button Content="Connect &amp; Pair Device" Background="#2563EB" Foreground="White" BorderThickness="0"
+                                Command="{Binding PairDeviceCommand}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Screen 3: Monitoring Status -->
+            <StackPanel Grid.Row="1" Visibility="{Binding IsMonitoringScreen, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Monitoring Status" FontSize="24" FontWeight="Bold" Foreground="#0F172A" />
+                <TextBlock Text="Live transparent view of what FamilyWatch is currently recording." FontSize="13" Foreground="#475569" Margin="0,4,0,18" />
+                <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="Current State" FontSize="12" Foreground="#64748B" FontWeight="Bold" />
+                        <TextBlock Text="{Binding StatusBadgeText}" FontSize="20" FontWeight="Bold" Foreground="#0F172A" Margin="0,4,0,14" />
+
+                        <TextBlock Text="Current Foreground Application" FontSize="12" Foreground="#64748B" FontWeight="Bold" />
+                        <TextBlock Text="{Binding CurrentAppDisplay}" FontSize="16" Foreground="#1E293B" Margin="0,4,0,14" />
+
+                        <TextBlock Text="Current Active Session Duration" FontSize="12" Foreground="#64748B" FontWeight="Bold" />
+                        <TextBlock Text="{Binding CurrentSessionDurationDisplay}" FontSize="18" FontWeight="SemiBold" Foreground="#2563EB" Margin="0,4,0,14" />
+
+                        <TextBlock Text="Screen-Time Rule Status" FontSize="12" Foreground="#64748B" FontWeight="Bold" />
+                        <TextBlock Text="{Binding RuleSummaryDisplay}" FontSize="14" Foreground="#334155" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Screen 4: Sync Status -->
+            <StackPanel Grid.Row="1" Visibility="{Binding IsSyncScreen, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Synchronization Status" FontSize="24" FontWeight="Bold" Foreground="#0F172A" />
+                <TextBlock Text="Manage local offline queue and server sync interval." FontSize="13" Foreground="#475569" Margin="0,4,0,18" />
+                <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="Pending Queued Records" FontSize="12" Foreground="#64748B" FontWeight="Bold" />
+                        <TextBlock Text="{Binding PendingQueueCount}" FontSize="20" FontWeight="Bold" Margin="0,4,0,12" />
+
+                        <TextBlock Text="Last Successful Sync" FontSize="12" Foreground="#64748B" FontWeight="Bold" />
+                        <TextBlock Text="{Binding LastSyncDisplay}" FontSize="15" Margin="0,4,0,6" />
+                        <TextBlock Text="{Binding LastSyncState}" FontSize="13" Foreground="#475569" Margin="0,0,0,16" />
+
+                        <TextBlock Text="Sync Interval (seconds, 15–600)" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                            <TextBox Text="{Binding SyncIntervalSeconds, UpdateSourceTrigger=PropertyChanged}" Width="100" Padding="8" />
+                            <Button Content="Save Interval" Margin="8,0,0,0" Background="#E2E8F0" BorderThickness="0" Command="{Binding SaveSyncIntervalCommand}" />
+                        </StackPanel>
+
+                        <Button Content="Sync Now" HorizontalAlignment="Left" Background="#2563EB" Foreground="White" BorderThickness="0"
+                                Command="{Binding SyncNowCommand}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Screen 5: Privacy Information -->
+            <StackPanel Grid.Row="1" Visibility="{Binding IsPrivacyScreen, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Privacy Disclosure" FontSize="24" FontWeight="Bold" Foreground="#0F172A" />
+                <TextBlock Text="FamilyWatch is transparent by design. It is not covert surveillance software." FontSize="13" Foreground="#475569" Margin="0,4,0,18" />
+                <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="Information Collected" FontWeight="Bold" Foreground="#166534" Margin="0,0,0,6" />
+                        <TextBlock Text="• Foreground application name, process name, and executable filename" Margin="0,2" />
+                        <TextBlock Text="• Active session start/end timestamps and duration in seconds" Margin="0,2" />
+                        <TextBlock Text="• Idle duration after 5 minutes of no keyboard/mouse activity" Margin="0,2,0,16" />
+
+                        <TextBlock Text="Information NEVER Collected" FontWeight="Bold" Foreground="#991B1B" Margin="0,0,0,6" />
+                        <TextBlock Text="• NO window titles, document names, or website URLs" Margin="0,2" />
+                        <TextBlock Text="• NO keystrokes, passwords, or clipboard contents" Margin="0,2" />
+                        <TextBlock Text="• NO hidden screenshots, webcam, or microphone access" Margin="0,2" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Screen 6: Pause Monitoring -->
+            <StackPanel Grid.Row="1" Visibility="{Binding IsPauseScreen, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Pause or Resume Monitoring" FontSize="24" FontWeight="Bold" Foreground="#0F172A" />
+                <TextBlock Text="When paused, FamilyWatch stops recording application usage and reports Paused status." FontSize="13" Foreground="#475569" Margin="0,4,0,18" />
+                <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="{Binding StatusBadgeText}" FontSize="18" FontWeight="Bold" Margin="0,0,0,12" />
+                        <Button Content="{Binding PauseButtonLabel}" HorizontalAlignment="Left" Background="#2563EB" Foreground="White" BorderThickness="0"
+                                Command="{Binding TogglePauseCommand}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Screen 7: Unpair Device -->
+            <StackPanel Grid.Row="1" Visibility="{Binding IsUnpairScreen, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Unpair Device" FontSize="24" FontWeight="Bold" Foreground="#991B1B" />
+                <TextBlock Text="Disconnect this Windows PC from the parent dashboard and revoke its local credential." FontSize="13" Foreground="#475569" Margin="0,4,0,18" />
+                <Border Background="White" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="10" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="{Binding PairedDeviceName, StringFormat='Paired Device: {0}'}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                        <TextBlock Text="{Binding PairedDeviceId, StringFormat='Device ID: {0}'}" Foreground="#64748B" Margin="0,0,0,16" />
+                        <Button Content="Unpair This Device" HorizontalAlignment="Left" Background="#DC2626" Foreground="White" BorderThickness="0"
+                                Command="{Binding UnpairDeviceCommand}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>
